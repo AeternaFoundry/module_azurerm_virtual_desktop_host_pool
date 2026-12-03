@@ -98,6 +98,30 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.virtual_desktop_host_pools : (
+        can(regex("^[-\\w._()]+$", v.resource_group_name))
+      )
+    ])
+    error_message = "[from resourcegroups.ValidateName: must match ^[-\\w._()]+$]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.virtual_desktop_host_pools : (
+        contains(["Personal", "Pooled"], v.type)
+      )
+    ])
+    error_message = "must be one of: Personal, Pooled"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.virtual_desktop_host_pools : (
+        contains(["BreadthFirst", "DepthFirst", "Persistent"], v.load_balancer_type)
+      )
+    ])
+    error_message = "must be one of: BreadthFirst, DepthFirst, Persistent"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.virtual_desktop_host_pools : (
         v.friendly_name == null || (length(v.friendly_name) >= 1 && length(v.friendly_name) <= 64)
       )
     ])
@@ -114,10 +138,42 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.virtual_desktop_host_pools : (
+        v.personal_desktop_assignment_type == null || (contains(["Automatic", "Direct"], v.personal_desktop_assignment_type))
+      )
+    ])
+    error_message = "must be one of: Automatic, Direct"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.virtual_desktop_host_pools : (
+        v.public_network_access == null || (contains(["Disabled", "Enabled", "EnabledForClientsOnly", "EnabledForSessionHostsOnly"], v.public_network_access))
+      )
+    ])
+    error_message = "must be one of: Disabled, Enabled, EnabledForClientsOnly, EnabledForSessionHostsOnly"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.virtual_desktop_host_pools : (
         v.maximum_sessions_allowed == null || (v.maximum_sessions_allowed >= 0 && v.maximum_sessions_allowed <= 999999)
       )
     ])
     error_message = "must be between 0 and 999999"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.virtual_desktop_host_pools : (
+        v.preferred_app_group_type == null || (contains(["Desktop", "None", "RailApplications"], v.preferred_app_group_type))
+      )
+    ])
+    error_message = "must be one of: Desktop, None, RailApplications"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.virtual_desktop_host_pools : (
+        v.scheduled_agent_updates == null || (v.scheduled_agent_updates.schedule == null || alltrue([for item in v.scheduled_agent_updates.schedule : (contains(["Friday", "Monday", "Saturday", "Sunday", "Thursday", "Tuesday", "Wednesday"], item.day_of_week))]))
+      )
+    ])
+    error_message = "must be one of: Friday, Monday, Saturday, Sunday, Thursday, Tuesday, Wednesday"
   }
   validation {
     condition = alltrue([
@@ -143,6 +199,6 @@ EOT
     ])
     error_message = "[from tags.Validate: invalid when len(value) > 50]"
   }
-  # Note: 11 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  # Note: 4 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
